@@ -41,11 +41,7 @@ chargers:
 
 ## Installation und Start
 
-Mit dem Programm [uv](https://github.com/astral-sh/uv) werden die Abhängigkeiten für das Python-Programm verwaltet.
-
-Mit `uv run main.py` kann das Programm ausgeführt werden.
-
-Mit `uv pip freeze > requirements.txt` kann eine requirements.txt erstellt werden. Die Abhängigkeiten können dann auch mit pip mit `pip install -r requirements.txt`installieren.
+Es wird zur Ausführung des Programmes eine virtuelle Umgebung benötigt. Dies kann erstellt werden mit `python -m venv venv` erstellt werden. Die Umgebung kann mit `source venv/bin/activate` aktiviert werden. Anschließend müssen die Abhängigkeiten mit `pip install -r requirements.txt` installiert werden. Dann kann die Datei `main.py` ausgeführt werden. Die Abhängigkeiten können mit `pip freeze > requirements.txt` gesichert werden.
 
 ## Openapi-Spec der KeMove Rest-Api
 

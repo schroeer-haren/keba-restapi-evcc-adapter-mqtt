@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+    keba_rest_api_adapter_mqtt:
+        build: .
+        container_name: keba_rest-api-adapter-mqtt
+        env_file:
+            - .env
+        working_dir: /app
+        volumes:
+            - ./logs:/app/logs
+        command: ["python", "main.py"]
