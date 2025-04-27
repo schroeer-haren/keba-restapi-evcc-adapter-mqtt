@@ -39,6 +39,14 @@ chargers:
           topic: wallbox/command/maxcurrent
 ```
 
+## Installation und Start
+
+Mit dem Programm [uv](https://github.com/astral-sh/uv) werden die Abhängigkeiten für das Python-Programm verwaltet.
+
+Mit `uv run main.py` kann das Programm ausgeführt werden.
+
+Mit `uv pip freeze > requirements.txt` kann eine requirements.txt erstellt werden. Die Abhängigkeiten können dann auch mit pip mit `pip install -r requirements.txt`installieren.
+
 ## Openapi-Spec der KeMove Rest-Api
 
 In der Datei [openapi.json](openapi.json) ist die Dokumentation der Openapi-Dokumentation der KeMove Rest-Api zu finden. Sie ist außerdem aufrufbar unter der URL https://IP-WALLBOX:8443/docs zu finden
