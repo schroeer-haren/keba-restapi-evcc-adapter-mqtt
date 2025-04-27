@@ -1,0 +1,32 @@
+chargers:
+  - name: wallbox
+    type: custom
+    status:
+      source: mqtt
+      topic: wallbox/status
+    power:
+      source: mqtt
+      topic: wallbox/power
+    enabled:
+      source: mqtt
+      topic: wallbox/enabled
+    enable:
+      source: mqtt
+      topic: wallbox/command/enable
+    energy:
+      source: mqtt
+      topic: wallbox/energy
+      scale: 1.0
+    currents:
+      - source: mqtt
+        topic: wallbox/currents/L1
+        scale: 1.0
+      - source: mqtt
+        topic: wallbox/currents/L2
+        scale: 1.0
+      - source: mqtt
+        topic: wallbox/currents/L3
+        scale: 1.0
+    maxcurrent:
+      source: mqtt
+      topic: wallbox/command/maxcurrent
