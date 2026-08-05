@@ -1,12 +1,13 @@
+import logging
 import os
+import signal
 import sys
 import time
-import logging
-import urllib3
+
 import jwt
-import requests
-import time
 import paho.mqtt.client as mqtt
+import requests
+import urllib3
 from dotenv import load_dotenv
 from datetime import datetime
 from logging.handlers import TimedRotatingFileHandler
@@ -91,51 +92,132 @@ def check_env_variables():
 
 
 # Token-Cache
-_token_data = {"token": None, "expires_at": 0}
+# Zugangs- und Erneuerungstoken.
+#
+# Die API liefert beim Anmelden BEIDE (siehe openapi.json, V1LoginResponse):
+# der accessToken geht an jede Anfrage, der refreshToken holt einen neuen,
+# ohne Benutzername und Passwort zu schicken.
+#
+# Gemessen an einem vollen Tag: 103 Anmeldungen, also alle rund 15 Minuten.
+# Mit /v1/jwt/refresh wird daraus eine Anmeldung beim Start und danach
+# Erneuerungen -- die Wallbox legt dann nicht ständig neue Sitzungen an.
+_token_data = {"token": None, "refresh": None, "expires_at": 0}
 
 # MQTT-Client
 mqtt_client = mqtt.Client()
 
 
-def get_token():
-    global _token_data
-    now = time.time()
+def _token_uebernehmen(data, quelle):
+    """Die Antwort der API auswerten und den Token merken.
 
-    if _token_data["token"] and (_token_data["expires_at"] - now > 30):
+    Das Ablaufdatum steht im Token selbst. Es wird ohne Signaturprüfung
+    gelesen -- wir wollen nur wissen, WANN er abläuft; ob er echt ist,
+    entscheidet ohnehin die Wallbox bei der nächsten Anfrage.
+    """
+    access_token = data.get("accessToken")
+    if not access_token:
+        raise ValueError(f"{quelle}: Antwort enthält kein accessToken.")
+
+    exp = jwt.decode(access_token, options={"verify_signature": False}).get("exp")
+    if not exp:
+        raise ValueError(f"{quelle}: Token ohne Ablaufdatum erhalten.")
+
+    _token_data["token"] = access_token
+    _token_data["expires_at"] = exp
+    # Nicht jede Antwort bringt einen neuen refreshToken mit; dann bleibt
+    # der bisherige gültig.
+    if data.get("refreshToken"):
+        _token_data["refresh"] = data["refreshToken"]
+
+    return access_token
+
+
+def _anmelden():
+    """Vollständige Anmeldung mit Benutzername und Passwort."""
+    logger.info("Melde mich an der Wallbox an...")
+    response = requests.post(
+        f"{BASE_URL}/v1/jwt/login",
+        json={"username": USERNAME, "password": PASSWORD},
+        verify=not IGNORE_SSL,
+    )
+    response.raise_for_status()
+    token = _token_uebernehmen(response.json(), "Anmeldung")
+    logger.info("Angemeldet.")
+    return token
+
+
+def _erneuern():
+    """Einen neuen Zugangstoken holen, ohne Passwort.
+
+    Die Wallbox legt dabei keine neue Sitzung an -- das ist der ganze Sinn
+    des Erneuerungstokens.
+    """
+    logger.info("Erneuere den Token...")
+    response = requests.post(
+        f"{BASE_URL}/v1/jwt/refresh",
+        headers={"Authorization": f"Bearer {_token_data['refresh']}"},
+        verify=not IGNORE_SSL,
+    )
+    response.raise_for_status()
+    token = _token_uebernehmen(response.json(), "Erneuerung")
+    logger.info("Token erneuert.")
+    return token
+
+
+def get_token():
+    """Einen gültigen Zugangstoken liefern.
+
+    Drei Stufen, von billig nach teuer:
+      1. der vorhandene, solange er noch mindestens 30 Sekunden gilt
+      2. Erneuerung über den refreshToken -- ohne Passwort, ohne neue Sitzung
+      3. vollständige Anmeldung
+
+    Vorher gab es nur 1 und 3: An einem vollen Tag waren das 103
+    Anmeldungen. Jede legt in der Wallbox eine Sitzung an, und ausgeloggt
+    wurde nie -- sie verfielen einfach.
+    """
+    global _token_data
+
+    if _token_data["token"] and (_token_data["expires_at"] - time.time() > 30):
         logger.debug("Verwende vorhandenen Token.")
         return _token_data["token"]
 
-    url = f"{BASE_URL}/v1/jwt/login"
-    payload = {"username": USERNAME, "password": PASSWORD}
+    if _token_data["refresh"]:
+        try:
+            return _erneuern()
+        except (requests.RequestException, jwt.DecodeError, ValueError) as e:
+            # Abgelaufen oder von der Wallbox verworfen -- dann eben von vorn.
+            logger.warning(f"Erneuerung fehlgeschlagen ({e}), melde mich neu an.")
+            _token_data["refresh"] = None
 
     try:
-        logger.info("Fordere neuen Token an...")
-        response = requests.post(url, json=payload, verify=not IGNORE_SSL)
-        response.raise_for_status()
-        data = response.json()
-
-        access_token = data.get("accessToken")
-        if not access_token:
-            logger.error("Antwort enthält kein accessToken.")
-            raise ValueError("Kein accessToken in Antwort gefunden.")
-
-        decoded_token = jwt.decode(access_token, options={"verify_signature": False})
-        exp = decoded_token.get("exp")
-        if not exp:
-            logger.error("Token enthält kein Ablaufdatum (exp).")
-            raise ValueError("Token ohne Ablaufdatum erhalten.")
-
-        _token_data["token"] = access_token
-        _token_data["expires_at"] = exp
-
-        logger.info("Neuer Token erfolgreich erhalten.")
-        return _token_data["token"]
+        return _anmelden()
     except requests.RequestException as e:
         logger.error(f"Fehler beim Abrufen des Tokens: {e}")
         raise
     except (jwt.DecodeError, ValueError) as e:
         logger.error(f"Fehler beim Verarbeiten des Tokens: {e}")
         raise
+
+
+def abmelden():
+    """Die Sitzung beenden, wenn der Dienst heruntergefahren wird.
+
+    Ohne das bleibt sie in der Wallbox stehen, bis sie von selbst verfällt.
+    Ein Fehlschlag ist kein Grund, den Abbau aufzuhalten.
+    """
+    if not _token_data["token"]:
+        return
+    try:
+        requests.post(
+            f"{BASE_URL}/v1/jwt/logout",
+            headers={"Authorization": f"Bearer {_token_data['token']}"},
+            verify=not IGNORE_SSL,
+            timeout=5,
+        )
+        logger.info("Von der Wallbox abgemeldet.")
+    except requests.RequestException as e:
+        logger.warning(f"Abmelden fehlgeschlagen: {e}")
 
 
 def map_wallbox_to_evcc(data):
@@ -318,11 +400,28 @@ def publish_status(status):
 # Main Loop
 if __name__ == "__main__":
     check_env_variables()
-    while True:
-        try:
-            info = get_wallbox_info()
-            publish_status(info)
-        except Exception as e:
-            logger.error(f"Fehler im Hauptloop: {e}")
 
-        time.sleep(PUBLISH_INTERVAL)
+    # Beim Beenden abmelden -- auch, wenn der Container gestoppt wird.
+    #
+    # Ohne das bleibt in der Wallbox eine Sitzung stehen, bis sie von selbst
+    # verfaellt. Kubernetes und Docker schicken beim Stoppen SIGTERM; ohne
+    # Behandlung stirbt der Prozess an Ort und Stelle.
+    def _beenden(signum, frame):
+        logger.info("Beende mich (Signal %s).", signum)
+        abmelden()
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, _beenden)
+    signal.signal(signal.SIGINT, _beenden)
+
+    try:
+        while True:
+            try:
+                info = get_wallbox_info()
+                publish_status(info)
+            except Exception as e:
+                logger.error(f"Fehler im Hauptloop: {e}")
+
+            time.sleep(PUBLISH_INTERVAL)
+    finally:
+        abmelden()
