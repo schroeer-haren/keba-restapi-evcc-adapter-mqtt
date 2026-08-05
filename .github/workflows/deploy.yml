@@ -1,0 +1,25 @@
+# Nach einem Push auf main im Homelab bauen und ausrollen.
+#
+# Die Schritte selbst stehen in schroeer-haren/homelab-deploy.
+
+name: Im Homelab ausrollen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: homelab-deploy
+  cancel-in-progress: true
+
+jobs:
+  ausrollen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: schroeer-haren/homelab-deploy@v1
+        with:
+          app: keba
+          token: ${{ secrets.HOMELAB_WEBHOOK_TOKEN }}

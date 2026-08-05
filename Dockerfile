@@ -1,17 +1,33 @@
-# Basis-Image mit Python 3
-FROM python:3-alpine
+# Der Adapter zwischen KEBA-Wallbox und evcc.
 
-# Arbeitsverzeichnis im Container erstellen
+# Debian-slim statt Alpine.
+#
+# Alpine benutzt musl; fuer cffi (ueber paho-mqtt/cryptography) gibt es dort
+# kein fertiges Wheel, es wird uebersetzt -- und ein Compiler ist im Image
+# nicht drin. Der Bau scheiterte mit "Failed building wheel for cffi".
+# Debian bringt fertige Wheels mit, das Image ist dafuer rund 40 MB groesser.
+#
+# Feste Version statt "python:3": Ein wanderndes Basis-Image heisst, dass
+# derselbe Quellstand morgen etwas anderes ergeben kann.
+FROM python:3.12-slim
+
 WORKDIR /app
 
-# Logs-Ordner erstellen
-RUN mkdir /app/logs
+# Ohne Zwischenspeicher und ohne .pyc-Dateien -- beides braucht im Image
+# niemand und macht es nur groesser.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-# Nur main.py und requirements.txt ins Arbeitsverzeichnis kopieren
-COPY main.py requirements.txt /app/
-
-# Abhängigkeiten installieren
+# Erst die Abhaengigkeiten: Solange requirements.txt sich nicht aendert,
+# bleibt diese Schicht im Zwischenspeicher, auch wenn am Skript gearbeitet
+# wurde.
+COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Befehl zum Starten des Skripts
+COPY main.py /app/
+
+# PYTHONUNBUFFERED oben sorgt dafuer, dass die Ausgabe sofort im Protokoll
+# steht und nicht erst, wenn der Puffer voll ist. Bei einem Dienst, den man
+# nur ueber sein Protokoll beobachten kann, ist das der Unterschied zwischen
+# "laeuft" und "keine Ahnung".
 CMD ["python", "main.py"]
