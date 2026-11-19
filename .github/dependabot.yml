@@ -33,6 +33,13 @@ updates:
       time: "05:00"
       timezone: "Europe/Berlin"
     open-pull-requests-limit: 5
+    # Python nur innerhalb des Zweigs (3.12.x): Für Dependabot ist 3.12 -> 3.15
+    # ein "Minor"-Update und landete in der Sammelgruppe. Bei Python ist das
+    # ein Versionswechsel, an dem C-Erweiterungen brechen können -- den
+    # entscheidet man bewusst und hebt Tag samt Digest von Hand an.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       docker-minor-patch:
         applies-to: version-updates
