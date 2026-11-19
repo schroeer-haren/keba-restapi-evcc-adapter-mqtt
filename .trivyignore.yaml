@@ -1,0 +1,11 @@
+# Begründete Ausnahmen für den CVE-Scan (homelab-deploy/cve-scan.yml).
+# Jede mit Ablaufdatum: Danach wird der Scan wieder rot.
+vulnerabilities:
+  - id: CVE-2026-85091
+    paths: []
+    statement: >-
+      zlib1g im Debian-Basis-Image. Debian hat den Fix (1.3.dfsg+really1.3.1-1+deb13u1)
+      veröffentlicht, das offizielle python:3.12.16-slim-Image war am 19.11.2026 noch nicht neu gebaut.
+      Im ausgerollten Image behoben durch apt-get upgrade in der Laufzeit-Stufe;
+      Dependabot zieht den Digest nach, sobald Docker neu baut.
+    expired_at: 2026-12-10

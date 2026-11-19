@@ -12,6 +12,11 @@
 # auch der Patch und der Digest -- Dependabot hebt beides an.
 FROM python:3.12.16-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
 
+# Sicherheitsupdates der Distribution sofort, nicht erst wenn Docker das
+# Basis-Image neu baut (am 19.11.2026: zlib CVE-2026-85091 lag als Fix bei
+# Debian vor, im Image noch nicht).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Ohne Zwischenspeicher und ohne .pyc-Dateien -- beides braucht im Image
