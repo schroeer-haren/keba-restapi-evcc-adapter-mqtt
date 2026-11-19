@@ -8,8 +8,9 @@
 # Debian bringt fertige Wheels mit, das Image ist dafuer rund 40 MB groesser.
 #
 # Feste Version statt "python:3": Ein wanderndes Basis-Image heisst, dass
-# derselbe Quellstand morgen etwas anderes ergeben kann.
-FROM python:3.12-slim
+# derselbe Quellstand morgen etwas anderes ergeben kann. Seit November 2026
+# auch der Patch und der Digest -- Dependabot hebt beides an.
+FROM python:3.12.16-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
 
 WORKDIR /app
 

@@ -15,7 +15,11 @@ concurrency:
 
 jobs:
   ausrollen:
-    runs-on: ubuntu-latest
+    # Eigener Runner im Homelab: Die Actions-Minuten der Org (GitHub Free)
+    # sind regelmäßig vor Monatsende aufgebraucht. GitHub startet den Job
+    # dann gar nicht ("recent account payments have failed"). Der Job braucht
+    # nur bash, curl und jq. Siehe homelab/docs/runner.md.
+    runs-on: [self-hosted, homelab, leicht]
     timeout-minutes: 25
 
     steps:

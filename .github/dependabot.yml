@@ -1,0 +1,52 @@
+# Dependabot: hält Abhängigkeiten, Basis-Images (samt Digest) und Actions aktuell.
+#
+# Sicherheitsupdates kommen unabhängig vom Zeitplan sofort und einzeln
+# (Repo-Einstellung "Dependabot security updates"). Der Wochenlauf bündelt
+# Minor- und Patch-Updates je Ökosystem zu EINEM PR, damit nicht jede Woche
+# zwanzig PRs offen stehen und keiner mehr gelesen wird. Major-Updates
+# kommen einzeln, weil sie Code anfassen können.
+#
+# Eingerichtet am 19. November 2026 nach NGINX2Root, Java4Shell und dem
+# Node.js-Security-Release. Damals lief ein schwimmender Image-Tag noch mit
+# einer Node-Version, die drei Releases zurücklag.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    groups:
+      pip-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "docker"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    groups:
+      docker-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    groups:
+      github_actions-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
