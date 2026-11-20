@@ -1,0 +1,18 @@
+[project]
+name = "keba-restapi-evcc-adapter-mqtt"
+version = "1.0.0"
+description = "Adapter zwischen KEBA-Wallbox (REST-API) und evcc über MQTT"
+requires-python = ">=3.12,<3.13"
+# Nur, was main.py direkt importiert. cryptography fehlt mit Absicht: Das
+# Token wird nur gelesen (verify_signature=False), nie geprüft -- PyJWT
+# braucht die Bibliothek dafür nicht.
+dependencies = [
+    "paho-mqtt>=2.2,<3",
+    "pyjwt>=2.15,<3",
+    "python-dotenv>=1.2,<2",
+    "requests>=2.34,<3",
+    "urllib3>=2.8,<3",
+]
+
+[tool.uv]
+package = false

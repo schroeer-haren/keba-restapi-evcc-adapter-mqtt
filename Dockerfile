@@ -24,11 +24,17 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# Erst die Abhaengigkeiten: Solange requirements.txt sich nicht aendert,
-# bleibt diese Schicht im Zwischenspeicher, auch wenn am Skript gearbeitet
-# wurde.
-COPY requirements.txt /app/
-RUN pip install --no-cache-dir -r requirements.txt
+# uv statt pip, wie in den übrigen Python-Projekten der Org: Das Lock
+# (uv.lock) legt jede Abhängigkeit samt Hash fest, auch die transitiven.
+COPY --from=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d /uv /bin/uv
+
+# Erst die Abhaengigkeiten: Solange pyproject.toml und uv.lock sich nicht
+# aendern, bleibt diese Schicht im Zwischenspeicher, auch wenn am Skript
+# gearbeitet wurde.
+ENV UV_COMPILE_BYTECODE=0 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+COPY pyproject.toml uv.lock /app/
+RUN uv sync --frozen --no-dev --no-cache
+ENV PATH="/app/.venv/bin:$PATH"
 
 COPY main.py /app/
 

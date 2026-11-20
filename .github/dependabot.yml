@@ -11,7 +11,7 @@
 # einer Node-Version, die drei Releases zurücklag.
 version: 2
 updates:
-  - package-ecosystem: "pip"
+  - package-ecosystem: "uv"
     directory: "/"
     target-branch: "main"
     schedule:
@@ -23,13 +23,13 @@ updates:
     # Gesammelt statt einzeln: je Ökosystem höchstens drei PRs –
     # Minor/Patch, Major und Security, jeweils als ein PR.
     groups:
-      pip-minor-patch:
+      uv-minor-patch:
         applies-to: version-updates
         update-types: ["minor", "patch"]
-      pip-major:
+      uv-major:
         applies-to: version-updates
         update-types: ["major"]
-      pip-security:
+      uv-security:
         applies-to: security-updates
         patterns: ["*"]
   - package-ecosystem: "docker"
