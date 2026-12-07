@@ -10,7 +10,7 @@
 # Feste Version statt "python:3": Ein wanderndes Basis-Image heisst, dass
 # derselbe Quellstand morgen etwas anderes ergeben kann. Seit November 2026
 # auch der Patch und der Digest -- Dependabot hebt beides an.
-FROM python:3.12.16-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+FROM python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 # Sicherheitsupdates der Distribution sofort, nicht erst wenn Docker das
 # Basis-Image neu baut (am 19.11.2026: zlib CVE-2026-85091 lag als Fix bei
